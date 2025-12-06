@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tamil Nadu Political Social Media — Professional Interactive (names select)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+    :root {
+      --accent: #E04D00;
+      --deep: #06283D
+    }
+
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, 'Helvetica Neue', Arial;
+      color: #0f172a;
+      background: linear-gradient(180deg, #f7fbff 0%, #eef6ff 100%);
+    }
+
+    .glass {
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .kpi {
+      transition: transform .18s ease, box-shadow .18s ease
+    }
+
+    .kpi:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 10px 30px rgba(2, 6, 23, 0.08)
+    }
+
+    .tiny {
+      font-size: .78rem
+    }
+
+    .scroll-x {
+      overflow-x: auto
+    }
+
+    @media (max-width:640px) {
+      .hide-sm {
+        display: none
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="max-w-7xl mx-auto p-4 md:p-8">
+    <header class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-2xl md:text-3xl font-bold text-[var(--deep)] flex items-center gap-3"><i
+            class="fas fa-chart-network text-[var(--accent)]"></i> Tamil Nadu — Digital Political Arena</h1>
+        <p class="text-sm text-slate-600 mt-1">Professional interactive dashboard — clickable charts, select leaders
+          from dropdown, sorting, platform toggles, export.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="darkModeToggle" class="px-3 py-2 bg-slate-800 text-white rounded-md tiny"><i
+            class="fas fa-moon"></i></button>
+        <button id="exportBtn" class="px-3 py-2 bg-[var(--accent)] text-white rounded-md tiny"><i
+            class="fas fa-download"></i> Export PNG</button>
+      </div>
+    </header>
+
+    <section class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div class="md:col-span-3 bg-white p-4 rounded-xl shadow glass">
+        <div class="flex flex-wrap gap-3 items-center">
+          <label class="tiny">Party</label>
+          <select id="partyFilter" class="p-2 border rounded-md tiny">
+            <option value="All">All Parties</option>
+            <option>DMK</option>
+            <option>AIADMK</option>
+            <option>BJP</option>
+            <option>TVK</option>
+          </select>
+
+          <label class="tiny">Leader</label>
+          <select id="leaderSelect" class="p-2 border rounded-md tiny" title="Select a leader (or All Leaders)">
+            <option value="All">All Leaders</option>
+          </select>
+
+          <label class="tiny">Sort by</label>
+          <select id="sortBy" class="p-2 border rounded-md tiny">
+            <option value="total">Total Reach (desc)</option>
+            <option value="facebook">Facebook</option>
+            <option value="instagram">Instagram</option>
+            <option value="x">X (Twitter)</option>
+            <option value="youtube">YouTube</option>
+          </select>
+
+          <div class="ml-auto flex gap-2 items-center">
+            <label class="tiny mr-2">Platforms</label>
+            <button class="platformToggle px-2 py-1 rounded-md tiny bg-blue-50" data-platform="facebook">F</button>
+            <button class="platformToggle px-2 py-1 rounded-md tiny bg-green-50" data-platform="x">X</button>
+            <button class="platformToggle px-2 py-1 rounded-md tiny bg-violet-50" data-platform="instagram">IG</button>
+            <button class="platformToggle px-2 py-1 rounded-md tiny bg-red-50" data-platform="youtube">Y</button>
+            <button class="platformToggle px-2 py-1 rounded-md tiny bg-gray-50" data-platform="threads">T</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="kpi bg-gradient-to-r from-[#0066b3] to-[#004a8f] text-white p-4 rounded-lg">
+          <div class="tiny">Total Combined Reach</div>
+          <div id="kpiTotalReach" class="text-2xl font-bold mt-1">—</div>
+        </div>
+        <div class="kpi bg-gradient-to-r from-[#1e3a8a] to-[#7c3aed] text-white p-4 rounded-lg">
+          <div class="tiny">Dominant Platform</div>
+          <div id="kpiHighestPlatform" class="text-2xl font-bold mt-1">—</div>
+        </div>
+        <div class="kpi bg-gradient-to-r from-[#d35400] to-[#ff7a2d] text-white p-4 rounded-lg">
+          <div class="tiny">Top Leader</div>
+          <div id="kpiTopLeader" class="text-2xl font-bold mt-1">—</div>
+        </div>
+      </div>
+  </div>
+
+  <aside class="bg-white p-4 rounded-xl shadow glass">
+    <div class="text-sm font-semibold mb-2">Quick Insights</div>
+    <ul class="tiny text-slate-600 list-disc pl-4">
+      <li id="insight1">Loading...</li>
+      <li id="insight2">Loading...</li>
+      <li id="insight3" class="hide-sm">Click any bar to see platform breakdown.</li>
+    </ul>
+  </aside>
+  </section>
+
+  <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+    <div class="lg:col-span-2 bg-white p-4 rounded-xl shadow glass">
+      <h3 class="font-semibold mb-2">Leaders — Total Reach (click to drill)</h3>
+      <div class="scroll-x">
+        <canvas id="overallReachChart" style="min-height:420px;"></canvas>
+      </div>
+      <h3 class="font-semibold mt-6 mb-2">Platform Reliance (Strategy) — % Split</h3>
+      <div class="scroll-x">
+        <canvas id="relianceChart" style="min-height:420px;"></canvas>
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-xl shadow glass">
+      <h3 class="font-semibold mb-2">Party Share</h3>
+      <canvas id="partyShareChart" style="height:220px"></canvas>
+      <div class="mt-3 tiny text-slate-600">Legend is interactive — click to toggle.</div>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+    <div class="bg-white p-4 rounded-xl shadow glass">
+      <h3 class="font-semibold mb-2">Platform Aggregate</h3>
+      <canvas id="big4Chart" style="height:280px"></canvas>
+      <div class="tiny text-slate-600 mt-2">Bars are clickable to filter leaders by platform-weight.</div>
+    </div>
+
+    <div class="bg-white p-4 rounded-xl shadow glass overflow-auto">
+      <h3 class="font-semibold mb-2">Leaders Table</h3>
+      <div class="scroll-x">
+        <table id="leadersTable" class="w-full text-left tiny">
+          <thead class="text-slate-700">
+            <tr>
+              <th class="p-2">Leader</th>
+              <th class="p-2">Party</th>
+              <th class="p-2">Facebook</th>
+              <th class="p-2">X</th>
+              <th class="p-2">Instagram</th>
+              <th class="p-2">YouTube</th>
+              <th class="p-2">Threads</th>
+              <th class="p-2">Total</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="text-center text-slate-500 tiny mt-6">&copy; 2025 Tamil Nadu Political Dashboard — Chart.js • Tailwind
+  </footer>
+  </div>
+
+  <!-- Modal -->
+  <div id="detailModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50">
+    <div class="bg-white rounded-xl p-4 max-w-xl w-full shadow-lg">
+      <div class="flex justify-between items-start">
+        <h4 id="modalTitle" class="font-semibold">Details</h4>
+        <button id="modalClose" class="text-slate-600">&times;</button>
+      </div>
+      <div id="modalBody" class="mt-3"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ---------- Data & utilities (fixed & validated) ---------- */
+    const rawData = [
+      // DMK Top 10 Profiles
+      { name: "DMK (Party)", party: "DMK", facebook: 933000, instagram: 1159000, x: 2964000, youtube: 32650, threads: 419700, posts_monthly: "530 posts + 30 reels" },
+      { name: "DMK T Wings", party: "DMK", facebook: 242000, instagram: 71600, x: 860000, youtube: 109000, posts_monthly: "1030 posts" },
+      { name: "MK Stalin", party: "DMK", facebook: 3100000, instagram: 1800000, x: 4000000, youtube: 206000, threads: 16000, posts_monthly: "630 videos + 0 posts" },
+      { name: "Udhayanidhi Stalin", party: "DMK", facebook: 1100000, instagram: 1000000, x: 3700000, youtube: 8100, posts_monthly: "13 posts" },
+      { name: "KN Nehru", party: "DMK", facebook: 346000, instagram: 60000, x: 245000, youtube: 12400, threads: 10000, posts_monthly: "~28 posts/day" },
+      { name: "Tiruchi Siva", party: "DMK", facebook: 16000, instagram: 21000, x: 92000, youtube: 179, threads: 1500, posts_monthly: "10 posts" },
+      { name: "K Kanimozhi", party: "DMK", facebook: 307000, instagram: 202000, x: 1000000, youtube: 1600, posts_monthly: "3 posts daily" },
+      { name: "Anbil Mahesh", party: "DMK", facebook: 410000, instagram: 384000, x: 600000, youtube: 24500, threads: 88000, posts_monthly: "~44 posts/day" },
+      { name: "Thangam Thenrasu", party: "DMK", facebook: 46000, instagram: 40000, x: 178000, youtube: 9000, posts_monthly: "~49 posts/day" },
+      { name: "PTR Madurai", party: "DMK", facebook: 279000, instagram: 155000, x: 590000, youtube: 96000, posts_monthly: "~54 posts" },
+      { name: "TRB Raja", party: "DMK", facebook: 71000, instagram: 57000, x: 302000, youtube: 2140, threads: 8000, posts_monthly: "~59 posts" },
+      { name: "T. R. Baalu", party: "DMK", facebook: 24000, instagram: 0, x: 0, youtube: 0 },
+      { name: "Ma. Subramanian", party: "DMK", facebook: 519000, instagram: 44000, x: 332000, youtube: 5400 },
+      { name: "M. M. Abdulla", party: "DMK", facebook: 49000, instagram: 9600, x: 44000, youtube: 0 },
+
+      // AIADMK Profiles
+      { name: "AIADMK (Party)", party: "AIADMK", facebook: 450000, instagram: 79000, x: 159000, youtube: 35000, posts_monthly: "20 posts + 36 reels" },
+      { name: "IT Wings (AIADMK)", party: "AIADMK", facebook: 173000, instagram: 66000, x: 159000, youtube: 11000, posts_monthly: "30 posts" },
+      { name: "EPS (Edappadi K Palaniswami)", party: "AIADMK", facebook: 175000, instagram: 95000, x: 661000, youtube: 0, posts_monthly: "21 videos" },
+      { name: "SP Velumani", party: "AIADMK", facebook: 71000, instagram: 58000, x: 225000, youtube: 1100, threads: 10000, posts_monthly: "~13 posts" },
+      { name: "P Thangamani", party: "AIADMK", facebook: 23000, instagram: 12000, x: 71000, youtube: 0, posts_monthly: "~daily" },
+      { name: "RB Udhayakumar", party: "AIADMK", facebook: 10000, instagram: 6000, x: 65000, youtube: 0 },
+      { name: "Kadambur Raju", party: "AIADMK", facebook: 11000, instagram: 6000, x: 55055, youtube: 0, posts_monthly: "3 posts daily" },
+      { name: "D Jayakumar", party: "AIADMK", facebook: 167000, instagram: 60000, x: 63000, youtube: 0, posts_monthly: "daily content" },
+      { name: "DR Vijayabaskar", party: "AIADMK", facebook: 349000, instagram: 201000, x: 661000, youtube: 594000, posts_monthly: "daily content" },
+      { name: "OS Manian", party: "AIADMK", facebook: 12000, instagram: 12000, x: 29000, youtube: 0 },
+      { name: "Sellur Raju", party: "AIADMK", facebook: 6000, instagram: 4000, x: 72000, youtube: 139 },
+      { name: "RC Ve. Shanmugam", party: "AIADMK", facebook: 20000, instagram: 8600, x: 62000, youtube: 0 },
+      { name: "SR Vaithilingam", party: "AIADMK", facebook: 9600, instagram: 1200, x: 1200, youtube: 0 },
+      { name: "M. Thambidurai", party: "AIADMK", facebook: 6700, instagram: 220, x: 104, youtube: 56 },
+
+      // TVK Profiles
+      { name: "TVK (Party)", party: "TVK", facebook: 154000, instagram: 379000, x: 614000, youtube: 804000, threads: 43000, posts_monthly: "25 posts + 60 reels" },
+      { name: "Vijay", party: "TVK", facebook: 7700000, instagram: 15000000, x: 5500000, youtube: 0, posts_monthly: "30 posts" },
+      { name: "TVK IT Wings", party: "TVK", facebook: 86000, instagram: 52600, x: 31000, youtube: 887, threads: 78000, posts_monthly: "30 videos" },
+      { name: "N Anand", party: "TVK", facebook: 25000, instagram: 30000, x: 164000 },
+      { name: "Aadhavarjuna", party: "TVK", facebook: 25000, instagram: 111000, x: 64000, youtube: 279, threads: 6000, posts_monthly: "daily + multimedia" },
+      { name: "CTR Nirmalkumar", party: "TVK", facebook: 71000, instagram: 23000, x: 154000, youtube: 850, posts_monthly: "~20 posts" },
+      { name: "Rajmohan", party: "TVK", facebook: 9900, instagram: 238000, x: 40000, youtube: 873000, posts_monthly: "2 posts daily" },
+      { name: "Loyola Mani", party: "TVK", facebook: 22000, instagram: 107000, x: 34000 },
+      { name: "Farvace", party: "TVK", facebook: 24000, instagram: 73000, x: 5000, youtube: 16, threads: 6000 },
+      { name: "ECR Saravanan", party: "TVK", facebook: 158000, instagram: 165000, x: 39000, threads: 32000 },
+      { name: "DR Prabhu", party: "TVK", facebook: 303000, instagram: 105000, x: 32000, youtube: 352000 },
+      { name: "Vijay Anban", party: "TVK", facebook: 3600, instagram: 20000, x: 11000 },
+      { name: "K.G. Anuma", party: "TVK", facebook: 674, instagram: 940, x: 17000 },
+      { name: "T. Venkatesaraman", party: "TVK", facebook: 3000, instagram: 1700, x: 9000 },
+      { name: "Rajasekar", party: "TVK", facebook: 2100, instagram: 753, x: 0, youtube: 0 },
+      { name: "Thamirasa", party: "TVK", facebook: 13000, instagram: 3800 },
+
+      // BJP Profiles
+      { name: "BJP TN (Party)", party: "BJP", facebook: 1200000, instagram: 317000, x: 14600, youtube: 15000, threads: 37000, posts_monthly: "30 posts + 30 reels" },
+      { name: "K. Annamalai", party: "BJP", facebook: 593000, instagram: 1600000, x: 1000000, youtube: 310000, posts_monthly: "30 posts" },
+      { name: "Nainar Nagenthran", party: "BJP", facebook: 53000, instagram: 69000, x: 95000, youtube: 848, threads: 5500 },
+      { name: "Vanathi", party: "BJP", facebook: 460000, instagram: 85000, x: 331000, youtube: 1600, threads: 13000 },
+      { name: "Murugan", party: "BJP", facebook: 94000, instagram: 80000, x: 111000, youtube: 3000, posts_monthly: "daily multimedia" },
+      { name: "Tamilisai", party: "BJP", facebook: 525000, instagram: 109000, x: 660000, youtube: 433, posts_monthly: "~20 posts" },
+      { name: "Pon Radhakrishnan", party: "BJP", facebook: 298000, instagram: 35000, x: 310000, youtube: 5600 },
+      { name: "M.R. Gandhi", party: "BJP", facebook: 1300, instagram: 12800, x: 62000, youtube: 5000, threads: 2300 },
+      { name: "Amarprasad Reddy", party: "BJP", facebook: 510000, instagram: 187000, x: 157000, youtube: 16000, threads: 30000 },
+      { name: "C Travi", party: "BJP", facebook: 225000, instagram: 93000, x: 357000, youtube: 223, threads: 14000 },
+      { name: "Surya", party: "BJP", facebook: 175000, instagram: 45000, x: 143000 },
+      { name: "Karu Nagarajan", party: "BJP", facebook: 17000, instagram: 0, x: 38000 },
+      { name: "H. Raja", party: "BJP", facebook: 365000, instagram: 0, x: 745000 },
+      { name: "K.T. Karuppusamy Murugan", party: "BJP", facebook: 74000, instagram: 4200, x: 40000, youtube: 51 },
+      { name: "KS R. Sekar", party: "BJP", facebook: 25000, instagram: 2600, x: 74000 },
+
+      // Party totals (kept separately but will be excluded from leader-level charts)
+      { name: "Party Totals - DMK", party: "DMK", facebook: 6850000, instagram: 6940380, x: 70117310, youtube: 71000, isPartyTotal: true },
+      { name: "Party Totals - AIADMK", party: "AIADMK", facebook: 1450000, instagram: 725930, x: 7321390, youtube: 74000, isPartyTotal: true },
+      { name: "Party Totals - TVK", party: "TVK", facebook: 8420500, instagram: 7516367, x: 7665980, youtube: 77000, isPartyTotal: true },
+      { name: "Party Totals - BJP", party: "BJP", facebook: 4152300, instagram: 7826308, x: 7932786, youtube: 80000, isPartyTotal: true }
+    ];
+
+    // Fallback sample (not used if data present)
+    if (rawData.length === 0) {
+      rawData.push({ name: 'MK Stalin', party: 'DMK', facebook: 3100000, instagram: 1800000, x: 4000000, youtube: 206000 });
+      rawData.push({ name: 'Vijay', party: 'TVK', facebook: 7700000, instagram: 15000000, x: 5500000, youtube: 0 });
+      rawData.push({ name: 'K. Annamalai', party: 'BJP', facebook: 593000, instagram: 1600000, x: 1000000, youtube: 310000 });
+    }
+
+    function normalizeAndMerge(data) {
+      var map = {};
+      data.forEach(function (d) {
+        var name = (d.name || '').toString().trim();
+        var party = (d.party || 'Unknown').toString().trim();
+        var key = name + '||' + party;
+        if (!map[key]) {
+          map[key] = { name: name, party: party, facebook: 0, x: 0, instagram: 0, youtube: 0, isPartyTotal: !!d.isPartyTotal };
+        }
+        ['facebook', 'x', 'instagram', 'youtube', 'threads'].forEach(function (f) {
+          var val = Number(d[f]) || 0;
+          map[key][f] = (map[key][f] || 0) + val;
+        });
+        if (d.isPartyTotal) map[key].isPartyTotal = true;
+      });
+      return Object.keys(map).map(function (k) { return map[k]; });
+    }
+
+    function formatNumber(n) {
+      if (!Number.isFinite(n)) return '0';
+      if (n >= 10000000) return (n / 1000000).toFixed(1) + 'M';
+      if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+      if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+      return String(n);
+    }
+
+    var overallReachChart = null;
+    var relianceChart = null;
+    var partyShareChart = null;
+    var big4Chart = null;
+    var mergedAll = normalizeAndMerge(rawData);
+
+    var platformState = { facebook: true, x: true, instagram: true, youtube: true, threads: true };
+
+    function computeTotals(list) {
+      return list.map(function (d) {
+        var total = (Number(d.facebook) || 0) + (Number(d.x) || 0) + (Number(d.instagram) || 0) + (Number(d.youtube) || 0) + (Number(d.threads) || 0);
+        var copy = Object.assign({}, d);
+        copy.total = total;
+        return copy;
+      }).sort(function (a, b) { return b.total - a.total; });
+    }
+
+    function updateKPIs(list) {
+      var totals = list.reduce(function (s, d) { return s + (d.total || 0); }, 0);
+      document.getElementById('kpiTotalReach').textContent = formatNumber(totals);
+      var platformTotals = {
+        Facebook: list.reduce(function (s, d) { return s + (d.facebook || 0); }, 0),
+        X: list.reduce(function (s, d) { return s + (d.x || 0); }, 0),
+        Instagram: list.reduce(function (s, d) { return s + (d.instagram || 0); }, 0),
+        YouTube: list.reduce(function (s, d) { return s + (d.youtube || 0); }, 0),
+        Threads: list.reduce(function (s, d) { return s + (d.threads || 0); }, 0)
+      };
+      var dominant = Object.keys(platformTotals).reduce(function (a, b) { return platformTotals[a] > platformTotals[b] ? a : b; });
+      document.getElementById('kpiHighestPlatform').textContent = dominant;
+      document.getElementById('kpiTopLeader').textContent = list.length ? list[0].name : '—';
+      document.getElementById('insight1').textContent = 'Top leader: ' + (list.length ? (list[0].name + ' (' + formatNumber(list[0].total) + ')') : '—');
+      document.getElementById('insight2').textContent = 'Largest party by reach: ' + largestParty(list);
+    }
+
+    function largestParty(list) {
+      var byParty = {};
+      list.forEach(function (d) { byParty[d.party] = (byParty[d.party] || 0) + (d.total || 0); });
+      var keys = Object.keys(byParty);
+      if (keys.length === 0) return '—';
+      keys.sort(function (a, b) { return byParty[b] - byParty[a]; });
+      return keys[0];
+    }
+
+    function buildOverallChart(list) {
+      var ctx = document.getElementById('overallReachChart');
+      if (overallReachChart) { overallReachChart.destroy(); overallReachChart = null; }
+      var labels = list.map(function (d) { return d.name; });
+      var datasets = [];
+      var colors = { facebook: '#1877F2', x: '#16A34A', instagram: '#8B5CF6', youtube: '#FF0000', threads: '#555555' };
+      ['facebook', 'x', 'instagram', 'youtube', 'threads'].forEach(function (k) {
+        if (platformState[k]) {
+          datasets.push({ label: k.charAt(0).toUpperCase() + k.slice(1), data: list.map(function (d) { return d[k] || 0; }), backgroundColor: colors[k], stack: 'stack1' });
+        }
+      });
+
+      overallReachChart = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: labels, datasets: datasets },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'nearest', axis: 'y', intersect: true },
+          scales: { x: { stacked: true, ticks: { callback: function (v) { return formatNumber(v); } } }, y: { stacked: true } },
+          plugins: {
+            legend: {
+              position: 'top',
+              onClick: function (e, legendItem) {
+                var label = (legendItem.text || '').toLowerCase();
+                if (platformState.hasOwnProperty(label)) {
+                  platformState[label] = !platformState[label];
+                  renderAll();
+                }
+              }
+            },
+            tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + formatNumber(ctx.raw); } } }
+          },
+          onClick: function (evt) {
+            var points = overallReachChart.getElementsAtEventForMode(evt, 'nearest', { intersect: true }, true);
+            if (points && points.length) {
+              var idx = points[0].index;
+              showDetailModal(list[idx]);
+            }
+          }
+        }
+      });
+    }
+
+    function buildRelianceChart(list) {
+      var ctx = document.getElementById('relianceChart');
+      if (relianceChart) { relianceChart.destroy(); relianceChart = null; }
+      var labels = list.map(function (d) { return d.name; });
+      var datasets = [];
+      var colors = { facebook: '#1877F2', x: '#16A34A', instagram: '#8B5CF6', youtube: '#FF0000', threads: '#555555' };
+
+      ['facebook', 'x', 'instagram', 'youtube', 'threads'].forEach(function (k) {
+        if (platformState[k]) {
+          var data = list.map(function (d) {
+            var val = Number(d[k]) || 0;
+            var tot = d.total || 1;
+            return tot === 0 ? 0 : (val / tot) * 100;
+          });
+          datasets.push({
+            label: k.charAt(0).toUpperCase() + k.slice(1),
+            data: data,
+            backgroundColor: colors[k],
+            stack: 'stack1'
+          });
+        }
+      });
+
+      relianceChart = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: labels, datasets: datasets },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'nearest', axis: 'y', intersect: true },
+          scales: {
+            x: { stacked: true, max: 100, ticks: { callback: function (v) { return v + '%'; } } },
+            y: { stacked: true }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + ctx.raw.toFixed(1) + '%'; } } }
+          }
+        }
+      });
+    }
+
+    function buildPartyShare(list) {
+      var ctx = document.getElementById('partyShareChart');
+      if (partyShareChart) { partyShareChart.destroy(); partyShareChart = null; }
+      var byParty = {};
+      list.forEach(function (d) { byParty[d.party] = (byParty[d.party] || 0) + (d.total || 0); });
+      var labels = Object.keys(byParty);
+      var data = labels.map(function (l) { return byParty[l]; });
+      var palette = ['#F9A03F', '#C0C0C0', '#1E40AF', '#E04D00'];
+      partyShareChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels: labels, datasets: [{ data: data, backgroundColor: labels.map(function (l, i) { return palette[i] || '#999'; }), hoverOffset: 8 }] },
+        options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { var total = c.chart.data.datasets[0].data.reduce(function (a, b) { return a + b; }, 0); var p = total ? ((c.raw / total) * 100).toFixed(1) : 0; return c.label + ': ' + formatNumber(c.raw) + ' (' + p + '%)'; } } } } }
+      });
+    }
+
+    function buildBig4(list) {
+      var ctx = document.getElementById('big4Chart');
+      if (big4Chart) { big4Chart.destroy(); big4Chart = null; }
+      var totals = {
+        Facebook: list.reduce(function (s, d) { return s + (d.facebook || 0); }, 0),
+        X: list.reduce(function (s, d) { return s + (d.x || 0); }, 0),
+        Instagram: list.reduce(function (s, d) { return s + (d.instagram || 0); }, 0),
+        YouTube: list.reduce(function (s, d) { return s + (d.youtube || 0); }, 0),
+        Threads: list.reduce(function (s, d) { return s + (d.threads || 0); }, 0)
+      };
+      var labels = Object.keys(totals);
+      var data = labels.map(function (l) { return totals[l]; });
+      var colors = ['#1877F2', '#16A34A', '#8B5CF6', '#FF0000', '#555555'];
+
+      big4Chart = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: labels, datasets: [{ label: 'Aggregate', data: data, backgroundColor: colors }] },
+        options: {
+          responsive: true,
+          onClick: function (e) {
+            var points = big4Chart.getElementsAtEventForMode(e, 'nearest', { intersect: true }, true);
+            if (points && points.length) {
+              var idx = points[0].index;
+              var platformKey = labels[idx].toLowerCase();
+              document.querySelectorAll('.platformToggle').forEach(function (b) { b.classList.toggle('opacity-30', b.dataset.platform !== platformKey); });
+              platformState.facebook = (platformKey === 'facebook');
+              platformState.x = (platformKey === 'x');
+              platformState.instagram = (platformKey === 'instagram');
+              platformState.youtube = (platformKey === 'youtube');
+              platformState.threads = (platformKey === 'threads');
+              renderAll();
+            }
+          },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (ctx) { return formatNumber(ctx.raw); } } } }
+        }
+      });
+    }
+
+    function populateTable(list) {
+      var tbody = document.querySelector('#leadersTable tbody');
+      tbody.innerHTML = '';
+      list.forEach(function (r) {
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td class="p-2 font-semibold">' + r.name + '</td>' +
+          '<td class="p-2">' + r.party + '</td>' +
+          '<td class="p-2">' + formatNumber(r.facebook) + '</td>' +
+          '<td class="p-2">' + formatNumber(r.x) + '</td>' +
+          '<td class="p-2">' + formatNumber(r.instagram) + '</td>' +
+          '<td class="p-2">' + formatNumber(r.youtube) + '</td>' +
+          '<td class="p-2">' + formatNumber(r.threads) + '</td>' +
+          '<td class="p-2 font-semibold">' + formatNumber(r.total) + '</td>';
+        tr.addEventListener('click', function () { showDetailModal(r); });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function populateLeaderSelect(leaders) {
+      var sel = document.getElementById('leaderSelect');
+      if (!sel) return;
+      var current = sel.value || 'All';
+      // clear and add default
+      sel.innerHTML = '';
+      var optAll = document.createElement('option'); optAll.value = 'All'; optAll.text = 'All Leaders'; sel.appendChild(optAll);
+      leaders.forEach(function (l) {
+        var o = document.createElement('option'); o.value = l.name; o.text = l.name + ' — ' + l.party; sel.appendChild(o);
+      });
+      // restore if possible
+      if ([].slice.call(sel.options).some(function (o) { return o.value === current; })) sel.value = current;
+    }
+
+    function showDetailModal(leader) {
+      var title = document.getElementById('modalTitle');
+      var body = document.getElementById('modalBody');
+      title.textContent = leader.name + ' — breakdown';
+      body.innerHTML = '<div class="grid grid-cols-2 gap-3"><div><strong>Party</strong><div>' + leader.party + '</div></div>' +
+        '<div><strong>Total</strong><div>' + formatNumber(leader.total) + '</div></div>' +
+        '<div class="col-span-2 mt-2"><canvas id="detailSmall" style="height:120px"></canvas></div></div>';
+      document.getElementById('detailModal').classList.remove('hidden');
+      var ctx = document.getElementById('detailSmall');
+      new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels: ['Facebook', 'X', 'Instagram', 'YouTube', 'Threads'], datasets: [{ data: [leader.facebook || 0, leader.x || 0, leader.instagram || 0, leader.youtube || 0, leader.threads || 0], backgroundColor: ['#1877F2', '#16A34A', '#8B5CF6', '#FF0000', '#555555'] }] },
+        options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { return formatNumber(c.raw); } } } } }
+      });
+    }
+
+    document.getElementById('modalClose').addEventListener('click', function () { document.getElementById('detailModal').classList.add('hidden'); });
+
+    function renderAll() {
+      mergedAll = normalizeAndMerge(rawData);
+      // Exclude the explicit 'Party Totals' rows from leader-level charts and aggregations
+      var leadersOnly = mergedAll.filter(function (r) { return !r.isPartyTotal; });
+
+      var party = document.getElementById('partyFilter').value;
+      var selectedLeader = (document.getElementById('leaderSelect').value || 'All');
+
+      // populate leader select based on party (so users can pick a leader instead of typing)
+      var leadersForSelect = leadersOnly.filter(function (r) { return party === 'All' ? true : r.party === party; });
+      var sortedForSelect = leadersForSelect.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+      populateLeaderSelect(sortedForSelect);
+
+      var list = computeTotals(leadersOnly);
+      if (party !== 'All') {
+        list = list.filter(function (d) { return d.party === party; });
+      }
+      if (selectedLeader && selectedLeader !== 'All') {
+        list = list.filter(function (d) { return d.name === selectedLeader; });
+      }
+
+      // improved sort: use explicit numeric values (don't fall back to total when sorting by a platform)
+      var sortBy = document.getElementById('sortBy').value;
+      list.sort(function (a, b) {
+        var aVal = (sortBy === 'total') ? (a.total || 0) : (Number(a[sortBy]) || 0);
+        var bVal = (sortBy === 'total') ? (b.total || 0) : (Number(b[sortBy]) || 0);
+        return bVal - aVal;
+      });
+
+      // make sure platform toggle buttons reflect current platformState (sync UI)
+      document.querySelectorAll('.platformToggle').forEach(function (btn) {
+        var key = btn.dataset.platform;
+        if (!platformState[key]) btn.classList.add('opacity-40'); else btn.classList.remove('opacity-40');
+      });
+
+      updateKPIs(list);
+      buildOverallChart(list);
+      buildRelianceChart(list);
+      buildBig4(list);
+
+      // Party share should be computed from leaders (not from explicit party totals)
+      if (document.getElementById('partyFilter').value === 'All') {
+        buildPartyShare(computeTotals(leadersOnly));
+      } else {
+        buildPartyShare(list);
+      }
+
+      populateTable(list);
+    }
+
+    // platform toggle buttons
+    document.querySelectorAll('.platformToggle').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var key = btn.dataset.platform;
+        platformState[key] = !platformState[key];
+        btn.classList.toggle('opacity-40', !platformState[key]);
+        renderAll();
+      });
+    });
+
+    // inputs
+    document.getElementById('partyFilter').addEventListener('change', renderAll);
+    document.getElementById('leaderSelect').addEventListener('change', renderAll);
+    document.getElementById('sortBy').addEventListener('change', renderAll);
+
+    // export
+    document.getElementById('exportBtn').addEventListener('click', function () {
+      var el = document.querySelector('body');
+      document.getElementById('exportBtn').disabled = true;
+      html2canvas(el, { useCORS: true, scrollX: 0, scrollY: -window.scrollY }).then(function (c) {
+        var a = document.createElement('a');
+        a.href = c.toDataURL('image/png');
+        a.download = 'TN_Dashboard.png';
+        a.click();
+        document.getElementById('exportBtn').disabled = false;
+      }).catch(function () { document.getElementById('exportBtn').disabled = false; });
+    });
+
+    // dark mode
+    document.getElementById('darkModeToggle').addEventListener('click', function () {
+      document.documentElement.classList.toggle('dark');
+      document.body.classList.toggle('bg-slate-900');
+      document.body.classList.toggle('text-slate-100');
+      renderAll();
+    });
+
+    // small UX
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.getElementById('detailModal').classList.add('hidden'); });
+
+    // initial render
+    renderAll();
+  </script>
+</body>
+
+</html>

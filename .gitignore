@@ -1,0 +1,10 @@
+# System files
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log
+
+# Temp
+tmp/
+*.tmp
